@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Qt Mastery Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#07070f;--bg2:#0c0c1a;--panel:#10101e;--border:#1a1a30;
+    --accent:#41cd52;--accent2:#1a9c2f;--accent3:#21be2b;--accent4:#80ff9d;
+    --text:#e8eaf6;--muted:#5a5a7a;
+    --ph1:#41cd52;--ph2:#00c8d7;--ph3:#9b59b6;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;min-height:100vh;overflow-x:hidden}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(65,205,82,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(65,205,82,.018) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+  .app-shell{max-width:1520px;margin:0 auto;padding:0 20px 64px;position:relative;z-index:1}
+  .header{text-align:center;padding:52px 0 56px}
+  .header-badge{display:inline-block;background:rgba(65,205,82,.08);border:1px solid rgba(65,205,82,.3);color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:4px;padding:6px 16px;margin-bottom:20px;text-transform:uppercase}
+  h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(64px,9vw,130px);line-height:.9;letter-spacing:2px;background:linear-gradient(130deg,#fff 0%,var(--accent) 55%,var(--ph2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px}
+  .subtitle{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);letter-spacing:3px;margin-bottom:36px}
+  .stats-row{display:flex;justify-content:center;gap:32px;flex-wrap:wrap}
+  .stat{text-align:center}
+  .stat-num{font-family:'Bebas Neue',sans-serif;font-size:40px;color:var(--accent);line-height:1}
+  .stat-label{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+  .global-prog{background:var(--panel);border:1px solid var(--border);padding:20px 28px;margin-bottom:28px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+  .gp-label{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:2px;white-space:nowrap}
+  .gp-track{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden;min-width:160px}
+  .gp-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--ph2));transition:width .4s}
+  .gp-chips{display:flex;flex-wrap:wrap;gap:16px}
+  .chip{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+  .chip strong{color:var(--accent)}
+  .legend{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;padding:28px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:40px 0 28px}
+  .legend-item{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+  .legend-dot{width:10px;height:10px;border-radius:50%}
+  .workspace{display:grid;grid-template-columns:minmax(220px,290px) 1fr;gap:0;align-items:start;border:1px solid var(--border);background:var(--panel);overflow:hidden}
+  @media(max-width:900px){.workspace{grid-template-columns:1fr}.rail{position:relative!important;max-height:none!important;border-right:none!important;border-bottom:1px solid var(--border)}}
+  .rail{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;background:var(--bg2);border-right:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:11px}
+  .rail-head{padding:20px 16px;border-bottom:1px solid var(--border);color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+  .rail-phase{padding:10px 16px 6px;color:var(--ph2);font-size:10px;letter-spacing:3px;text-transform:uppercase}
+  .rail-phase.ph1{color:var(--ph1)}
+  .rail-phase.ph3{color:var(--ph3)}
+  .rail a.nav-mod{display:flex;align-items:center;gap:10px;padding:10px 16px;color:var(--text);text-decoration:none;border-left:3px solid transparent;transition:background .15s,border-color .15s}
+  .rail a.nav-mod:hover{background:rgba(65,205,82,.06)}
+  .rail a.nav-mod.active{background:rgba(65,205,82,.1);border-left-color:var(--accent);color:#fff}
+  .rail a.nav-mod .mi{opacity:.45;width:22px;text-align:center}
+  .rail a.nav-mod .mt{flex:1;line-height:1.35}
+  .stage{padding:28px 32px 40px;min-height:70vh;background:var(--bg)}
+  .module-view{display:none;animation:fade .2s ease}
+  .module-view.active{display:block}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .detail-panel{border:1px solid var(--border);overflow:hidden}
+  .detail-panel.ph1{box-shadow:inset 3px 0 0 var(--ph1)}
+  .detail-panel.ph2{box-shadow:inset 3px 0 0 var(--ph2)}
+  .detail-panel.ph3{box-shadow:inset 3px 0 0 var(--ph3)}
+  .detail-top{padding:24px 28px;border-bottom:1px solid var(--border);background:var(--panel);position:relative}
+  .detail-top .big-idx{position:absolute;top:16px;right:20px;font-family:'Bebas Neue',sans-serif;font-size:56px;color:rgba(255,255,255,.04);line-height:1}
+  .detail-top .ico{font-size:28px;display:block;margin-bottom:10px}
+  .detail-top h2{font-family:'JetBrains Mono',monospace;font-size:1.1rem;color:#fff;margin-bottom:10px;letter-spacing:.5px}
+  .detail-top .detail-desc{font-size:12px;color:var(--muted);line-height:1.75;max-width:900px}
+  .question-sheet{padding:20px 24px 28px}
+  .prog-inline{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+  .prog-inline .bar{flex:1;min-width:120px;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+  .prog-inline .fill{height:100%;background:var(--accent);width:0%;transition:width .3s}
+  .module-status{font-size:10px;color:var(--muted)}
+  .status-notstarted{color:var(--muted)!important}
+  .status-inprogress{color:var(--ph2)!important}
+  .status-done{color:var(--accent)!important}
+  .q-table{width:100%;border-collapse:collapse;font-size:12px}
+  .q-table th{text-align:left;font-size:10px;color:var(--muted);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:1px}
+  .q-table td{padding:10px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top}
+  .q-num{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);white-space:nowrap}
+  .q-text{color:var(--text);line-height:1.55}
+  .q-check{width:18px;height:18px;border:1px solid var(--border);border-radius:3px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.15s}
+  .q-check:hover{border-color:var(--accent)}
+  .q-check.checked{background:var(--accent);border-color:var(--accent)}
+  .q-check.checked::after{content:'✓';font-size:11px;color:#000;font-weight:800}
+  .q-row.checked .q-text{text-decoration:line-through;color:var(--muted);opacity:.7}
+  .q-type{font-size:10px;padding:2px 8px;border-radius:2px;text-transform:lowercase;white-space:nowrap}
+  .type-theory{color:var(--accent);border:1px solid rgba(65,205,82,.3)}
+  .type-code{color:#80dfff;border:1px solid rgba(128,223,255,.3)}
+  .q-issue-cell{display:flex;flex-direction:column;gap:5px;align-items:flex-start;min-width:90px}
+  .q-issue-input{font-family:'JetBrains Mono',monospace;font-size:10px;background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:4px 7px;width:80px;outline:none;transition:border-color .15s;border-radius:2px}
+  .q-issue-input:focus{border-color:var(--accent)}
+  .q-issue-input::placeholder{color:var(--muted);opacity:.6}
+  .q-issue-btn{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1px;background:transparent;border:1px solid var(--border);color:var(--muted);padding:3px 7px;cursor:pointer;transition:all .15s;white-space:nowrap;border-radius:2px}
+  .q-issue-btn:hover{color:var(--accent);border-color:var(--accent);background:rgba(65,205,82,.08)}
+  .q-issue-btn.has-issue{color:var(--accent4);border-color:rgba(128,255,157,.4)}
+  .footer{text-align:center;padding:36px 0 0;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:2px;border-top:1px solid var(--border);margin-top:48px}
+  .footer span{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="app-shell">
+<div class="header">
+  <div class="header-badge">// mastery series · srivathsan98</div>
+  <h1>Qt</h1>
+  <div class="subtitle">WIDGETS · QML · ANDROID · WEB/WASM · RASPBERRY PI · EMBEDDED · CMake</div>
+  <div class="stats-row">
+    <div class="stat"><div class="stat-num">20</div><div class="stat-label">Modules</div></div>
+    <div class="stat"><div class="stat-num">600</div><div class="stat-label">Questions</div></div>
+    <div class="stat"><div class="stat-num">3</div><div class="stat-label">Phases</div></div>
+    <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Depth</div></div>
+  </div>
+</div>
+<div class="global-prog">
+  <span class="gp-label">OVERALL PROGRESS</span>
+  <div class="gp-track"><div class="gp-fill" id="gp-fill" style="width:0%"></div></div>
+  <div class="gp-chips">
+    <span class="chip"><strong id="gp-done">0</strong> / 600 done</span>
+    <span class="chip"><strong id="gp-pct">0%</strong></span>
+    <span class="chip"><strong id="gp-mods">0</strong> / 20 modules complete</span>
+  </div>
+</div>
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--ph1)"></div>Phase 1 · Foundations</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--ph2)"></div>Phase 2 · Intermediate</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--ph3)"></div>Phase 3 · Advanced</div>
+  <div class="legend-item"><div style="width:32px;height:2px;background:var(--accent)"></div>Theory</div>
+  <div class="legend-item"><div style="width:32px;height:2px;background:#80dfff"></div>Coding</div>
+</div>
+<div class="workspace">
+  <nav class="rail" aria-label="Modules"><div class="rail-head">Modules</div>
+  <div class="rail-phase ph1">Phase 01 · Foundations</div>
+  <a href="#m01" class="nav-mod" data-mid="m01"><span class="mi">🏗️</span><span class="mt">01 · Qt Fundamentals</span></a>
+  <a href="#m02" class="nav-mod" data-mid="m02"><span class="mi">🎨</span><span class="mt">02 · Qt Widgets</span></a>
+  <a href="#m03" class="nav-mod" data-mid="m03"><span class="mi">🔢</span><span class="mt">03 · Model/View Architecture</span></a>
+  <a href="#m04" class="nav-mod" data-mid="m04"><span class="mi">🖌️</span><span class="mt">04 · Graphics & Painting</span></a>
+  <a href="#m05" class="nav-mod" data-mid="m05"><span class="mi">📜</span><span class="mt">05 · QML & Qt Quick</span></a>
+  <div class="rail-phase ph2">Phase 02 · Intermediate</div>
+  <a href="#m06" class="nav-mod" data-mid="m06"><span class="mi">🧵</span><span class="mt">06 · Threading & Concurrency</span></a>
+  <a href="#m07" class="nav-mod" data-mid="m07"><span class="mi">🗃️</span><span class="mt">07 · Qt Data & I/O</span></a>
+  <a href="#m08" class="nav-mod" data-mid="m08"><span class="mi">🌐</span><span class="mt">08 · Qt Network & Web</span></a>
+  <a href="#m09" class="nav-mod" data-mid="m09"><span class="mi">🗺️</span><span class="mt">09 · Qt Quick Advanced</span></a>
+  <a href="#m10" class="nav-mod" data-mid="m10"><span class="mi">📱</span><span class="mt">10 · Android Deployment</span></a>
+  <a href="#m11" class="nav-mod" data-mid="m11"><span class="mi">🌍</span><span class="mt">11 · Web/WASM Deployment</span></a>
+  <a href="#m12" class="nav-mod" data-mid="m12"><span class="mi">🖥️</span><span class="mt">12 · Desktop Deployment</span></a>
+  <div class="rail-phase ph3">Phase 03 · Advanced</div>
+  <a href="#m13" class="nav-mod" data-mid="m13"><span class="mi">🥧</span><span class="mt">13 · Raspberry Pi 4 Deployment</span></a>
+  <a href="#m14" class="nav-mod" data-mid="m14"><span class="mi">⚡</span><span class="mt">14 · Qt Performance</span></a>
+  <a href="#m15" class="nav-mod" data-mid="m15"><span class="mi">🔌</span><span class="mt">15 · Qt Embedded & IoT</span></a>
+  <a href="#m16" class="nav-mod" data-mid="m16"><span class="mi">🔒</span><span class="mt">16 · Qt Security & Best Practices</span></a>
+  <a href="#m17" class="nav-mod" data-mid="m17"><span class="mi">🧪</span><span class="mt">17 · Testing Qt Applications</span></a>
+  <a href="#m18" class="nav-mod" data-mid="m18"><span class="mi">🏭</span><span class="mt">18 · Qt Architecture Patterns</span></a>
+  <a href="#m19" class="nav-mod" data-mid="m19"><span class="mi">📦</span><span class="mt">19 · CMake & Build System</span></a>
+  <a href="#m20" class="nav-mod" data-mid="m20"><span class="mi">🚀</span><span class="mt">20 · Real-World Qt Projects</span></a>
+  </nav>
+  <main class="stage" id="main-stage">
+
+<section class="module-view" id="view-m01" data-mid="m01">
+  <div class="detail-panel ph1">
+    <div class="detail-top">
+      <span class="big-idx">01</span>
+      <span class="ico">🏗️</span>
+      <h2>Qt Fundamentals</h2>
+      <p class="detail-desc">Qt architecture, QObject, signals/slots, event loop, meta-object system</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m01-prog" class="chip">0/30</span>
+        <span id="m01-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m01-bar"></div></div>
+        <span id="m01-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m01-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m02" data-mid="m02">
+  <div class="detail-panel ph1">
+    <div class="detail-top">
+      <span class="big-idx">02</span>
+      <span class="ico">🎨</span>
+      <h2>Qt Widgets</h2>
+      <p class="detail-desc">QWidget hierarchy, layouts, common widgets, stylesheets, dialogs, MDI</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m02-prog" class="chip">0/30</span>
+        <span id="m02-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m02-bar"></div></div>
+        <span id="m02-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m02-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m03" data-mid="m03">
+  <div class="detail-panel ph1">
+    <div class="detail-top">
+      <span class="big-idx">03</span>
+      <span class="ico">🔢</span>
+      <h2>Model/View Architecture</h2>
+      <p class="detail-desc">QAbstractItemModel, QListView, QTableView, QTreeView, delegates, proxy models</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m03-prog" class="chip">0/30</span>
+        <span id="m03-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m03-bar"></div></div>
+        <span id="m03-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m03-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m04" data-mid="m04">
+  <div class="detail-panel ph1">
+    <div class="detail-top">
+      <span class="big-idx">04</span>
+      <span class="ico">🖌️</span>
+      <h2>Graphics & Painting</h2>
+      <p class="detail-desc">QPainter, QPainterPath, QGraphicsView/Scene/Item, animations, OpenGL</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m04-prog" class="chip">0/30</span>
+        <span id="m04-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m04-bar"></div></div>
+        <span id="m04-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m04-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m05" data-mid="m05">
+  <div class="detail-panel ph1">
+    <div class="detail-top">
+      <span class="big-idx">05</span>
+      <span class="ico">📜</span>
+      <h2>QML & Qt Quick</h2>
+      <p class="detail-desc">QML syntax, types, bindings, JavaScript, C++ integration, Qt Quick Controls</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m05-prog" class="chip">0/30</span>
+        <span id="m05-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m05-bar"></div></div>
+        <span id="m05-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m05-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m06" data-mid="m06">
+  <div class="detail-panel ph2">
+    <div class="detail-top">
+      <span class="big-idx">06</span>
+      <span class="ico">🧵</span>
+      <h2>Threading & Concurrency</h2>
+      <p class="detail-desc">QThread, worker objects, QtConcurrent, QFuture, thread pool, async patterns</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m06-prog" class="chip">0/30</span>
+        <span id="m06-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m06-bar"></div></div>
+        <span id="m06-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m06-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m07" data-mid="m07">
+  <div class="detail-panel ph2">
+    <div class="detail-top">
+      <span class="big-idx">07</span>
+      <span class="ico">🗃️</span>
+      <h2>Qt Data & I/O</h2>
+      <p class="detail-desc">QFile, QIODevice, QDataStream, QTextStream, JSON, XML, QSettings, SQL</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m07-prog" class="chip">0/30</span>
+        <span id="m07-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m07-bar"></div></div>
+        <span id="m07-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m07-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m08" data-mid="m08">
+  <div class="detail-panel ph2">
+    <div class="detail-top">
+      <span class="big-idx">08</span>
+      <span class="ico">🌐</span>
+      <h2>Qt Network & Web</h2>
+      <p class="detail-desc">QNetworkAccessManager, WebSockets, REST clients, QWebEngineView, MQTT</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m08-prog" class="chip">0/30</span>
+        <span id="m08-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m08-bar"></div></div>
+        <span id="m08-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m08-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m09" data-mid="m09">
+  <div class="detail-panel ph2">
+    <div class="detail-top">
+      <span class="big-idx">09</span>
+      <span class="ico">🗺️</span>
+      <h2>Qt Quick Advanced</h2>
+      <p class="detail-desc">Animations, states/transitions, Canvas, ShaderEffect, Qt Quick 3D, performance</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m09-prog" class="chip">0/30</span>
+        <span id="m09-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m09-bar"></div></div>
+        <span id="m09-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m09-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m10" data-mid="m10">
+  <div class="detail-panel ph2">
+    <div class="detail-top">
+      <span class="big-idx">10</span>
+      <span class="ico">📱</span>
+      <h2>Android Deployment</h2>
+      <p class="detail-desc">Qt for Android, JNI bridge, permissions, APK/AAB build, activity lifecycle</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m10-prog" class="chip">0/30</span>
+        <span id="m10-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m10-bar"></div></div>
+        <span id="m10-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m10-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m11" data-mid="m11">
+  <div class="detail-panel ph2">
+    <div class="detail-top">
+      <span class="big-idx">11</span>
+      <span class="ico">🌍</span>
+      <h2>Web/WASM Deployment</h2>
+      <p class="detail-desc">Qt for WebAssembly, emscripten, limitations, threading, deployment</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m11-prog" class="chip">0/30</span>
+        <span id="m11-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m11-bar"></div></div>
+        <span id="m11-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m11-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m12" data-mid="m12">
+  <div class="detail-panel ph2">
+    <div class="detail-top">
+      <span class="big-idx">12</span>
+      <span class="ico">🖥️</span>
+      <h2>Desktop Deployment</h2>
+      <p class="detail-desc">macOS, Windows, Linux packaging, installers, Qt IFW, code signing</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m12-prog" class="chip">0/30</span>
+        <span id="m12-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m12-bar"></div></div>
+        <span id="m12-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m12-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m13" data-mid="m13">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">13</span>
+      <span class="ico">🥧</span>
+      <h2>Raspberry Pi 4 Deployment</h2>
+      <p class="detail-desc">Cross-compilation, Qt for Pi, Yocto, EGLFS, touchscreen, GPIO from Qt</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m13-prog" class="chip">0/30</span>
+        <span id="m13-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m13-bar"></div></div>
+        <span id="m13-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m13-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m14" data-mid="m14">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">14</span>
+      <span class="ico">⚡</span>
+      <h2>Qt Performance</h2>
+      <p class="detail-desc">Profiling, GPU optimization, scene graph tuning, memory, large models</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m14-prog" class="chip">0/30</span>
+        <span id="m14-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m14-bar"></div></div>
+        <span id="m14-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m14-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m15" data-mid="m15">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">15</span>
+      <span class="ico">🔌</span>
+      <h2>Qt Embedded & IoT</h2>
+      <p class="detail-desc">Qt for MCU, Qt for INTEGRITY, QNX, AUTOSAR, LVGL comparison, touch HMI</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m15-prog" class="chip">0/30</span>
+        <span id="m15-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m15-bar"></div></div>
+        <span id="m15-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m15-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m16" data-mid="m16">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">16</span>
+      <span class="ico">🔒</span>
+      <h2>Qt Security & Best Practices</h2>
+      <p class="detail-desc">SSL, secure storage, QML sandboxing, code hardening, CVEs</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m16-prog" class="chip">0/30</span>
+        <span id="m16-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m16-bar"></div></div>
+        <span id="m16-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m16-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m17" data-mid="m17">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">17</span>
+      <span class="ico">🧪</span>
+      <h2>Testing Qt Applications</h2>
+      <p class="detail-desc">Unit testing with QTest, mocking, BDD, GUI testing, CI for Qt</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m17-prog" class="chip">0/30</span>
+        <span id="m17-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m17-bar"></div></div>
+        <span id="m17-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m17-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m18" data-mid="m18">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">18</span>
+      <span class="ico">🏭</span>
+      <h2>Qt Architecture Patterns</h2>
+      <p class="detail-desc">MVC/MVP/MVVM, DI, plugins, microservice UI, large-scale Qt projects</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m18-prog" class="chip">0/30</span>
+        <span id="m18-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m18-bar"></div></div>
+        <span id="m18-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m18-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m19" data-mid="m19">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">19</span>
+      <span class="ico">📦</span>
+      <h2>CMake & Build System</h2>
+      <p class="detail-desc">CMake for Qt 6, qt_add_executable, automoc, rcc, uic, cross-compile toolchains</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m19-prog" class="chip">0/30</span>
+        <span id="m19-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m19-bar"></div></div>
+        <span id="m19-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m19-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="module-view" id="view-m20" data-mid="m20">
+  <div class="detail-panel ph3">
+    <div class="detail-top">
+      <span class="big-idx">20</span>
+      <span class="ico">🚀</span>
+      <h2>Real-World Qt Projects</h2>
+      <p class="detail-desc">Full-stack Qt apps, Qt + backend, multimedia, Qt sensors, production patterns</p>
+    </div>
+    <div class="question-sheet">
+      <div class="prog-inline">
+        <span id="m20-prog" class="chip">0/30</span>
+        <span id="m20-status" class="module-status status-notstarted">Not started</span>
+        <div class="bar"><div class="fill" id="m20-bar"></div></div>
+        <span id="m20-barpct" style="font-size:10px;color:var(--muted)">0%</span>
+      </div>
+      <table class="q-table">
+        <thead><tr><th style="width:36px">✓</th><th style="width:52px">#</th><th>Question</th><th style="width:70px">Type</th><th style="width:96px">Issue #</th></tr></thead>
+        <tbody id="m20-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+  </main>
+</div>
+
+<div class="footer">Built with ⚡ · <span>Qt</span> Mastery Tracker · 20 Modules · 600 Questions</div>
+</div>
+
+<script>
+const SKEY="qt_mastery_v1";
+const GH_REPO="Srivathsan98/Qt-Mastery";
+const MODULES_DATA={
+  "m01": [{"t": "What is Qt? What is the difference between Qt the framework, Qt Creator, and qmake/CMake?", "k": "theory"}, {"t": "What is the QObject class? What features does it provide that plain C++ classes don't?", "k": "theory"}, {"t": "What is the Qt meta-object system? What does the MOC (Meta-Object Compiler) generate?", "k": "theory"}, {"t": "What are signals and slots in Qt? How do they differ from function pointers and virtual functions?", "k": "theory"}, {"t": "What are the four connection types in Qt: AutoConnection, DirectConnection, QueuedConnection, BlockingQueuedConnection?", "k": "theory"}, {"t": "What is the Qt event loop? What is QApplication::exec() and how does it dispatch events?", "k": "theory"}, {"t": "What is QObject's parent-child ownership model? How does it manage object lifetimes?", "k": "theory"}, {"t": "What is the Q_OBJECT macro? What happens if you forget it in a class that uses signals/slots?", "k": "theory"}, {"t": "What is Qt's property system (Q_PROPERTY)? How does it integrate with QML and the meta-object system?", "k": "theory"}, {"t": "What is QVariant? How does it hold arbitrary types and what is its role in the meta-object system?", "k": "theory"}, {"t": "What is Qt's object model vs the C++ object model? What does Qt add on top of C++?", "k": "theory"}, {"t": "What is QCoreApplication vs QGuiApplication vs QApplication? When do you use each?", "k": "theory"}, {"t": "What is the difference between connect() with SIGNAL/SLOT macros vs the new pointer-to-member syntax?", "k": "theory"}, {"t": "What is a lambda slot in Qt5+? How do you connect a signal to a lambda?", "k": "theory"}, {"t": "What is QMetaObject::invokeMethod? When would you use it instead of direct calls or signals?", "k": "theory"}, {"t": "Write a QObject subclass with a custom signal and slot; connect them and verify invocation.", "k": "code"}, {"t": "Write a Qt program that demonstrates all four connection types with a cross-thread signal.", "k": "code"}, {"t": "Write a QObject hierarchy where destroying the parent automatically destroys all children.", "k": "code"}, {"t": "Write a Q_PROPERTY with READ, WRITE, NOTIFY and demonstrate binding it in QML.", "k": "code"}, {"t": "Write a program that uses QMetaObject to enumerate all properties and methods of a QObject at runtime.", "k": "code"}, {"t": "Write a custom event class and override QObject::event() to handle it.", "k": "code"}, {"t": "Write a program that uses QVariant to store int, QString, and a custom struct with Q_DECLARE_METATYPE.", "k": "code"}, {"t": "Write a thread-safe counter using a worker QObject moved to a QThread with signal/slot communication.", "k": "code"}, {"t": "Write a lambda-connected signal that captures local state and updates a QLabel.", "k": "code"}, {"t": "Write a program that uses QMetaObject::invokeMethod with Qt::QueuedConnection to post work to the main thread.", "k": "code"}, {"t": "What is the PIMPL idiom in Qt (d-pointer pattern)? How does it achieve ABI stability?", "k": "theory"}, {"t": "What is QSharedData and QSharedDataPointer? How do they implement implicit sharing (copy-on-write)?", "k": "theory"}, {"t": "What is the Qt naming convention for getters (no 'get' prefix) and setters?", "k": "theory"}, {"t": "What is Qt's memory model for QObject vs value types? When should you use new vs stack allocation?", "k": "theory"}, {"t": "What is QPointer<T>? How does it differ from a raw pointer when the pointed-to QObject is deleted?", "k": "theory"}],
+  "m02": [{"t": "What is QWidget? How does the widget tree determine painting and event propagation?", "k": "theory"}, {"t": "What are Qt layout managers: QHBoxLayout, QVBoxLayout, QGridLayout, QFormLayout, QStackedLayout?", "k": "theory"}, {"t": "What is a size policy in Qt? How do QSizePolicy::Expanding, Fixed, Minimum, and Preferred interact?", "k": "theory"}, {"t": "What is stretch factor in layouts? How do you make one widget take 2x space of another?", "k": "theory"}, {"t": "What is a QMainWindow? What are the dock widget, toolbar, menu bar, status bar, and central widget areas?", "k": "theory"}, {"t": "What is QDialog? Compare QDialog::exec() (modal) vs QDialog::show() (modeless).", "k": "theory"}, {"t": "What is QMessageBox? What standard buttons and icons does it provide?", "k": "theory"}, {"t": "What is a QFileDialog? How do you open a file, save a file, and select a directory?", "k": "theory"}, {"t": "What is Qt Style Sheets (QSS)? How does it mimic CSS for widget styling?", "k": "theory"}, {"t": "What is QPalette? How does it define colors for different widget states (active, inactive, disabled)?", "k": "theory"}, {"t": "What is a QSplitter? How does it allow resizable sections between widgets?", "k": "theory"}, {"t": "What is a QTabWidget vs a QStackedWidget? When would you use each?", "k": "theory"}, {"t": "What is QScrollArea? How do you make a large widget scrollable?", "k": "theory"}, {"t": "What is a QDockWidget? How do you make it floatable, movable, and closable?", "k": "theory"}, {"t": "What is QSystemTrayIcon? How do you show notifications and a context menu from the system tray?", "k": "theory"}, {"t": "Write a Qt Widgets TODO list app: QListWidget, add/remove buttons, save to file.", "k": "code"}, {"t": "Write a QMainWindow with a menu bar, toolbar, status bar, and three dockable panels.", "k": "code"}, {"t": "Write a form using QFormLayout with validation: name (non-empty), email (contains @), age (18-120).", "k": "code"}, {"t": "Write a QSS stylesheet that gives a custom dark theme: background, buttons, input fields.", "k": "code"}, {"t": "Write a custom QWidget that paints a pie chart from a QMap<QString, double>.", "k": "code"}, {"t": "Write a QDialog subclass for settings with OK/Cancel/Apply and persistence via QSettings.", "k": "code"}, {"t": "Write a QSplitter-based file browser: directory tree on left, file list on right.", "k": "code"}, {"t": "Write a program using QTabWidget with dynamically added/removed tabs.", "k": "code"}, {"t": "Write a QScrollArea containing 100 thumbnail QLabels with lazy image loading.", "k": "code"}, {"t": "Write a system tray application that shows notifications and a menu with Show/Quit actions.", "k": "code"}, {"t": "What is QSizeHint? How does a custom widget communicate its preferred size to the layout?", "k": "theory"}, {"t": "What is the difference between QLabel::setPixmap and QLabel::setMovie for animated GIFs?", "k": "theory"}, {"t": "What is a rubber-band selection in a QWidget? How do you implement drag-to-select?", "k": "theory"}, {"t": "What is Qt's accessibility framework (QAccessible)? How do you expose custom widgets to screen readers?", "k": "theory"}, {"t": "What is QAbstractScrollArea? How does QGraphicsView and QPlainTextEdit build on it?", "k": "theory"}],
+  "m03": [{"t": "What is Qt's model/view architecture? How does it separate data from presentation?", "k": "theory"}, {"t": "What are QAbstractItemModel's required virtual methods: data(), rowCount(), columnCount(), index(), parent()?", "k": "theory"}, {"t": "What is a QModelIndex? How does it encode (row, column, parent) and why is it important?", "k": "theory"}, {"t": "What are Qt's standard model classes: QStringListModel, QStandardItemModel, QFileSystemModel?", "k": "theory"}, {"t": "What is a QSortFilterProxyModel? How does it add sorting and filtering without changing the source model?", "k": "theory"}, {"t": "What are item data roles: DisplayRole, EditRole, DecorationRole, ToolTipRole, CheckStateRole?", "k": "theory"}, {"t": "What is a QItemDelegate? How does it customize rendering and editing for individual cells?", "k": "theory"}, {"t": "What is QAbstractItemView? What common functionality do QListView, QTableView, and QTreeView share?", "k": "theory"}, {"t": "What is QTreeView with a custom model? How do you implement hierarchical data (parent/child indices)?", "k": "theory"}, {"t": "What is the difference between QStandardItemModel and a custom QAbstractItemModel? When does performance matter?", "k": "theory"}, {"t": "What is QDataWidgetMapper? How does it bind model columns to widget properties?", "k": "theory"}, {"t": "What is persistent model index? Why do model indices become invalid after insertions/deletions?", "k": "theory"}, {"t": "What is a selection model (QItemSelectionModel)? How do you track multi-selection?", "k": "theory"}, {"t": "What is the reset pattern in a model? When should you emit beginResetModel/endResetModel?", "k": "theory"}, {"t": "What is a custom QSortFilterProxyModel? How do you override filterAcceptsRow for multi-column search?", "k": "theory"}, {"t": "Write a QAbstractTableModel for a CSV file: load, display in QTableView, edit cells.", "k": "code"}, {"t": "Write a QAbstractItemModel for a JSON tree: nested objects shown in QTreeView.", "k": "code"}, {"t": "Write a QSortFilterProxyModel that filters rows where any column matches a regex.", "k": "code"}, {"t": "Write a custom QStyledItemDelegate that renders a progress bar in a QTableView cell.", "k": "code"}, {"t": "Write a drag-and-drop reorderable QListModel using flags() and dropMimeData().", "k": "code"}, {"t": "Write a QDataWidgetMapper that binds a QSqlTableModel to a form with QLineEdits and QComboBoxes.", "k": "code"}, {"t": "Write a virtual scrolling model that lazily loads data: only fetch rows visible in the viewport.", "k": "code"}, {"t": "Write a multi-level undo/redo system using QUndoStack with custom QUndoCommand subclasses.", "k": "code"}, {"t": "Write a model that emits dataChanged with roles to update only specific columns efficiently.", "k": "code"}, {"t": "Write a checkable QStandardItemModel with tri-state parent items that reflect children's check state.", "k": "code"}, {"t": "What is the cost of emitting dataChanged over a large range vs individual cells?", "k": "theory"}, {"t": "What is the layoutChanged signal? When should you emit it vs dataChanged?", "k": "theory"}, {"t": "What is a proxy model chain? Can you stack two QSortFilterProxyModels?", "k": "theory"}, {"t": "What is QAbstractListModel vs QAbstractTableModel vs QAbstractItemModel? When do you subclass each?", "k": "theory"}, {"t": "What is model canFetchMore / fetchMore? How does it implement lazy loading for remote data?", "k": "theory"}],
+  "m04": [{"t": "What is QPainter? What coordinate system does it use and what can it paint?", "k": "theory"}, {"t": "What is QPainterPath? How do you compose arcs, lines, bezier curves, and text into a path?", "k": "theory"}, {"t": "What are QPainter's antialiasing and rendering hints? How do they affect output quality?", "k": "theory"}, {"t": "What is the QGraphicsView/Scene/Item framework? How does it differ from QPainter on a QWidget?", "k": "theory"}, {"t": "What is QGraphicsItem? What virtual methods must you implement: boundingRect() and paint()?", "k": "theory"}, {"t": "What is the QGraphicsScene coordinate system vs QGraphicsView viewport coordinates?", "k": "theory"}, {"t": "What is QGraphicsEffect? How do drop shadows, blur, and colorize effects work?", "k": "theory"}, {"t": "What is the QPropertyAnimation? How does it interpolate between start and end values?", "k": "theory"}, {"t": "What is QSequentialAnimationGroup and QParallelAnimationGroup? How do you build animation sequences?", "k": "theory"}, {"t": "What is the Qt animation framework easing curve? Compare QEasingCurve::Linear, InOutQuad, OutBounce.", "k": "theory"}, {"t": "What is OpenGL in Qt? How does QOpenGLWidget provide a GL rendering surface?", "k": "theory"}, {"t": "What is Qt's RHI (Rendering Hardware Interface)? How does it abstract over Vulkan, Metal, D3D12, and OpenGL?", "k": "theory"}, {"t": "What is a QPixmap vs QImage vs QPicture? When would you use each?", "k": "theory"}, {"t": "What is QPainter's composition mode? How do alpha blending and porter-duff modes work?", "k": "theory"}, {"t": "What is hardware acceleration in Qt? How does Qt Scene Graph (QSG) differ from QPainter?", "k": "theory"}, {"t": "Write a custom QWidget that paints a clock face with hour, minute, second hands using QPainter.", "k": "code"}, {"t": "Write a QGraphicsScene with 100 movable, selectable, resizable rectangles; implement rubber-band selection.", "k": "code"}, {"t": "Write a bezier curve editor using QGraphicsScene: drag control points, update path in real-time.", "k": "code"}, {"t": "Write a QPropertyAnimation that moves a QLabel from left to right with an OutBounce easing curve.", "k": "code"}, {"t": "Write a QOpenGLWidget that draws a rotating triangle using modern OpenGL (VAO, VBO, shaders).", "k": "code"}, {"t": "Write a custom QGraphicsItem that renders a pie chart and responds to hover and click events.", "k": "code"}, {"t": "Write a QSequentialAnimationGroup: fade in, pause 1s, slide out, change color.", "k": "code"}, {"t": "Write a QPainter-based sparkline chart widget: draw N data points as a polyline in a small widget.", "k": "code"}, {"t": "Write a QGraphicsView with zoom (wheel), pan (middle-drag), and fit-to-scene controls.", "k": "code"}, {"t": "Write an animated splash screen using QSplashScreen and a QPropertyAnimation on opacity.", "k": "code"}, {"t": "What is QPainter::save() and restore()? Why must they always be balanced?", "k": "theory"}, {"t": "What is QTransform? How do you apply scale, rotate, and shear in a 2D transformation matrix?", "k": "theory"}, {"t": "What is the difference between paint events on a QWidget vs QGraphicsItem? How do they optimize dirty regions?", "k": "theory"}, {"t": "What is Qt Quick vs Qt Widgets for custom UI? When would you choose one over the other?", "k": "theory"}, {"t": "What is the Qt Charts module? How does QChartView and QLineSeries simplify data visualization?", "k": "theory"}],
+  "m05": [{"t": "What is QML? How does it differ from C++ Qt in programming model and use case?", "k": "theory"}, {"t": "What are QML value types vs object types? What are int, real, string, bool, color, url, var?", "k": "theory"}, {"t": "What is a property binding in QML? How does the dependency tracking system work?", "k": "theory"}, {"t": "What is a QML id? How does it provide access to other items in the same QML file?", "k": "theory"}, {"t": "What is the QML Item type? What are its fundamental properties: x, y, width, height, anchors?", "k": "theory"}, {"t": "What is the anchors system in QML? How do you center an item, fill its parent, and pin to edges?", "k": "theory"}, {"t": "What is a QML Component? How do you define a reusable component in a separate .qml file?", "k": "theory"}, {"t": "What is JavaScript in QML? What can you do in property bindings, signal handlers, and functions?", "k": "theory"}, {"t": "What is the Loader element? How does it dynamically instantiate QML components?", "k": "theory"}, {"t": "What is the Repeater element? How does it instantiate a delegate for each model item?", "k": "theory"}, {"t": "What is ListView vs GridView? How do they use delegates, models, and sections?", "k": "theory"}, {"t": "What are Qt Quick Controls 2 (QQC2)? How do they differ from Qt Quick Controls 1?", "k": "theory"}, {"t": "What is QQmlApplicationEngine vs QQuickView? When do you use each?", "k": "theory"}, {"t": "What is the QML context and context properties? How do you expose C++ objects to QML?", "k": "theory"}, {"t": "What is qmlRegisterType and QML_ELEMENT? How do you register a C++ class for use in QML?", "k": "theory"}, {"t": "Write a QML clock app: rotating hands bound to system time via Timer + JavaScript.", "k": "code"}, {"t": "Write a QML ListView with a C++ QAbstractListModel backend: custom roles, add/remove items.", "k": "code"}, {"t": "Write a QML form with validation: TextFields, error labels, Submit button enabled only when valid.", "k": "code"}, {"t": "Write a QML app using Qt Quick Controls 2: ApplicationWindow, ToolBar, Drawer, StackView navigation.", "k": "code"}, {"t": "Write a QML property binding chain: sliderValue \u2192 formattedText \u2192 labelColor through three properties.", "k": "code"}, {"t": "Write a reusable QML component RoundButton.qml with size, color, and clicked() signal.", "k": "code"}, {"t": "Write a C++ QObject exposed to QML with Q_INVOKABLE methods and Q_PROPERTY bindings.", "k": "code"}, {"t": "Write a QML GridView image gallery: load images from a folder model, thumbnail display, tap to expand.", "k": "code"}, {"t": "Write a QML Loader that lazily loads a heavy component only when a tab is selected.", "k": "code"}, {"t": "Write a QML model-view with sections: contacts grouped by first letter, section headers.", "k": "code"}, {"t": "What is the difference between QML states and transitions vs imperative JavaScript animation?", "k": "theory"}, {"t": "What is the QML profiler in Qt Creator? How do you identify slow bindings and excessive repaints?", "k": "theory"}, {"t": "What is Qt Quick Compiler (QQC)? How does it ahead-of-time compile QML for production?", "k": "theory"}, {"t": "What is the difference between QML modules (.qmltypes, .qmldir) and single-file QML components?", "k": "theory"}, {"t": "What is a QML singleton? How do you declare one and access it from other QML files?", "k": "theory"}],
+  "m06": [{"t": "What are the two ways to use QThread: subclassing vs worker object moved to thread?", "k": "theory"}, {"t": "What is QThread::moveToObject? What does it mean for signal/slot connections and event processing?", "k": "theory"}, {"t": "What is the event loop in a QThread? How do you start and stop it?", "k": "theory"}, {"t": "What is QtConcurrent::run? How does it offload work to a thread pool?", "k": "theory"}, {"t": "What is QFuture and QFutureWatcher? How do they represent asynchronous results?", "k": "theory"}, {"t": "What is QtConcurrent::map and QtConcurrent::mapped? How do they parallelize container operations?", "k": "theory"}, {"t": "What is QThreadPool? How do you configure maximum thread count and submit QRunnable tasks?", "k": "theory"}, {"t": "What is QRunnable vs QThread? When would you use each?", "k": "theory"}, {"t": "What is a QMutex vs QReadWriteLock? When does QReadWriteLock improve performance?", "k": "theory"}, {"t": "What is QSemaphore? How does it limit concurrent access to a bounded resource?", "k": "theory"}, {"t": "What is QWaitCondition? How does it work with QMutex for producer-consumer coordination?", "k": "theory"}, {"t": "What is thread affinity in Qt? How do you safely update a GUI from a worker thread?", "k": "theory"}, {"t": "What is QAtomicInt and QAtomicPointer? When are atomic operations preferred over mutexes?", "k": "theory"}, {"t": "What is Qt's thread-safety policy for QObject? Why can't you call GUI methods from worker threads?", "k": "theory"}, {"t": "What is QPromise (Qt 6)? How does it relate to QFuture for setting results from worker threads?", "k": "theory"}, {"t": "Write a Qt app with a worker QObject on a QThread: download file in background, report progress.", "k": "code"}, {"t": "Write a QtConcurrent::mappedReduced pipeline: process 1000 images in parallel, aggregate results.", "k": "code"}, {"t": "Write a producer-consumer using QWaitCondition + QMutex + a fixed-size circular buffer.", "k": "code"}, {"t": "Write a QThreadPool-based job queue: submit N tasks, wait for all, collect results via QFuture.", "k": "code"}, {"t": "Write a UI progress bar connected to a QFutureWatcher that tracks QtConcurrent::run progress.", "k": "code"}, {"t": "Write a thread-safe cache using QReadWriteLock: concurrent reads, exclusive writes.", "k": "code"}, {"t": "Write a Qt worker that uses QPromise to report partial results and a final result.", "k": "code"}, {"t": "Write a timeout pattern: cancel a QFuture if it doesn't complete within 5 seconds.", "k": "code"}, {"t": "Write a parallel sorting benchmark: compare single-thread vs QtConcurrent on a large vector.", "k": "code"}, {"t": "Write a QObject-based event-driven state machine running on a dedicated QThread.", "k": "code"}, {"t": "What is the difference between Qt::DirectConnection and Qt::QueuedConnection for cross-thread signals?", "k": "theory"}, {"t": "What are thread sanitizer (TSan) options for Qt applications? How do you detect data races?", "k": "theory"}, {"t": "What is a Qt event filter (installEventFilter)? How does it intercept events cross-thread?", "k": "theory"}, {"t": "What is the hazard of using QTimer from a non-main thread? How do you fix it?", "k": "theory"}, {"t": "What is std::async vs QtConcurrent::run? When would you prefer one over the other in a Qt app?", "k": "theory"}],
+  "m07": [{"t": "What is QIODevice? What classes inherit from it: QFile, QBuffer, QTcpSocket, QProcess?", "k": "theory"}, {"t": "What is QDataStream? How does it serialize Qt types to binary? What is the version compatibility problem?", "k": "theory"}, {"t": "What is QTextStream? How does it handle Unicode encoding and line endings?", "k": "theory"}, {"t": "What is QJsonDocument? How do you parse, traverse, and build a JSON structure?", "k": "theory"}, {"t": "What is QXmlStreamReader vs QDomDocument? When would you use SAX-style vs DOM-style XML parsing?", "k": "theory"}, {"t": "What is QSettings? How does it store key-value settings on Windows (registry), macOS (plist), and Linux (INI)?", "k": "theory"}, {"t": "What is QSqlDatabase? How do you connect to SQLite, PostgreSQL, and MySQL from Qt?", "k": "theory"}, {"t": "What is QSqlQuery? How do you prepare, bind, execute, and iterate a query?", "k": "theory"}, {"t": "What is QSqlTableModel and QSqlRelationalTableModel? How do they integrate with QTableView?", "k": "theory"}, {"t": "What is QFileSystemWatcher? How does it notify on file and directory changes?", "k": "theory"}, {"t": "What is QDir and QFileInfo? How do you list files, filter by extension, and get metadata?", "k": "theory"}, {"t": "What is QStandardPaths? How do you find platform-appropriate paths for app data, config, cache?", "k": "theory"}, {"t": "What is QTemporaryFile and QTemporaryDir? How do you safely create temporary files?", "k": "theory"}, {"t": "What is Qt's resource system (qrc files)? How do you embed assets into the binary?", "k": "theory"}, {"t": "What is QNetworkAccessManager? How does it make HTTP requests and handle redirects?", "k": "theory"}, {"t": "Write a Qt program that reads a JSON config file, validates required keys, and saves changes back.", "k": "code"}, {"t": "Write a QSqlTableModel-based CRUD UI for a SQLite contacts database.", "k": "code"}, {"t": "Write a QDataStream-based binary file format: serialize a list of structs with versioning.", "k": "code"}, {"t": "Write a QXmlStreamReader parser for an RSS feed: extract title, link, description.", "k": "code"}, {"t": "Write a file downloader using QNetworkAccessManager with progress reporting and cancellation.", "k": "code"}, {"t": "Write a QSettings-backed preferences dialog that loads on open and saves on OK.", "k": "code"}, {"t": "Write a QFileSystemWatcher that monitors a directory and auto-reloads changed config files.", "k": "code"}, {"t": "Write a CSV exporter using QTextStream that handles commas, quotes, and newlines in values.", "k": "code"}, {"t": "Write a Qt resource system example: embed images and QML files in a .qrc, access at runtime.", "k": "code"}, {"t": "Write an async HTTP GET using QNetworkAccessManager + signals, parse response as JSON.", "k": "code"}, {"t": "What is Qt's endianness handling in QDataStream? How do you force big-endian for network protocols?", "k": "theory"}, {"t": "What is QBuffer? How does it let you use QDataStream/QTextStream on an in-memory QByteArray?", "k": "theory"}, {"t": "What is the difference between QByteArray and QString? When would you use each?", "k": "theory"}, {"t": "What is Qt's UTF-8 vs UTF-16 internal representation? How does fromUtf8 / toUtf8 work?", "k": "theory"}, {"t": "What is a Qt plugin (QPluginLoader)? How does it enable runtime-loadable extensions?", "k": "theory"}],
+  "m08": [{"t": "What is QNetworkRequest? How do you set headers, SSL configuration, and proxy settings?", "k": "theory"}, {"t": "What is QNetworkReply? How do you read response data, status code, and headers?", "k": "theory"}, {"t": "What is SSL/TLS in Qt? How does QSslSocket and QSslConfiguration set up a secure connection?", "k": "theory"}, {"t": "What is QWebSocket? How does it upgrade an HTTP connection to full-duplex WebSocket?", "k": "theory"}, {"t": "What is QWebSocketServer? How do you handle multiple WebSocket clients?", "k": "theory"}, {"t": "What is QWebEngineView? How does it embed a Chromium-based browser in a Qt application?", "k": "theory"}, {"t": "What is the Qt MQTT module (Qt 6.2+)? How do you publish and subscribe using QMqttClient?", "k": "theory"}, {"t": "What is REST in Qt? How do you structure a REST client using QNetworkAccessManager?", "k": "theory"}, {"t": "What is QNetworkCookieJar? How does it persist cookies across HTTP sessions?", "k": "theory"}, {"t": "What is QNetworkDiskCache? How does it cache HTTP responses to disk?", "k": "theory"}, {"t": "What is a QNetworkProxy? How do you configure SOCKS5 and HTTP proxies for Qt network requests?", "k": "theory"}, {"t": "What is HTTP/2 support in Qt? How does QNetworkRequest enable HTTP/2 multiplexing?", "k": "theory"}, {"t": "What is QWebChannel? How does it expose C++ objects to JavaScript in QWebEngineView?", "k": "theory"}, {"t": "What is Qt's bearer management? How does QNetworkConfigurationManager handle offline detection?", "k": "theory"}, {"t": "What is the difference between synchronous and asynchronous network requests in Qt? Why avoid sync?", "k": "theory"}, {"t": "Write a Qt REST client: GET/POST/PUT/DELETE, parse JSON responses, handle HTTP errors.", "k": "code"}, {"t": "Write a QWebSocket client that connects to a server, sends messages, and prints received frames.", "k": "code"}, {"t": "Write a QWebSocketServer that broadcasts messages to all connected clients.", "k": "code"}, {"t": "Write a QWebEngineView browser with back/forward buttons, URL bar, and SSL lock indicator.", "k": "code"}, {"t": "Write a QMqttClient application that subscribes to sensor topics and updates a QML dashboard.", "k": "code"}, {"t": "Write a download manager: queue multiple URLs, download sequentially, report individual progress.", "k": "code"}, {"t": "Write a QWebChannel bridge: expose a C++ QObject to JavaScript in a QWebEngineView page.", "k": "code"}, {"t": "Write a retry-with-backoff HTTP client: retry on 5xx up to 3 times with exponential delay.", "k": "code"}, {"t": "Write a SSL pinning example: verify server certificate fingerprint before accepting connection.", "k": "code"}, {"t": "Write a multipart/form-data file uploader using QNetworkAccessManager.", "k": "code"}, {"t": "What is the QNetworkAccessManager cache-control header interaction? How do you force revalidation?", "k": "theory"}, {"t": "What is Qt's OAuth2 support (Qt Network Auth)? How does the authorization code flow work?", "k": "theory"}, {"t": "What is gRPC in Qt? Is there official support and what third-party libraries enable it?", "k": "theory"}, {"t": "What is chunked transfer encoding support in QNetworkReply? How do you stream large responses?", "k": "theory"}, {"t": "What is Qt's HTTPS certificate validation? How do you handle self-signed certificates?", "k": "theory"}],
+  "m09": [{"t": "What are QML states and transitions? How do they declaratively animate property changes?", "k": "theory"}, {"t": "What is a QML Transition? How do you animate the change between two states with PropertyAnimation?", "k": "theory"}, {"t": "What is a QML Behavior? How does it automatically animate any property change?", "k": "theory"}, {"t": "What is the QML Canvas element? How does it provide an HTML5 Canvas-compatible 2D API?", "k": "theory"}, {"t": "What is ShaderEffect in QML? How do you write GLSL fragment shaders applied to QML items?", "k": "theory"}, {"t": "What is Qt Quick 3D? How does it integrate 3D scenes into a QML 2D UI?", "k": "theory"}, {"t": "What is the Qt Quick scene graph? How does it render QML items on the GPU?", "k": "theory"}, {"t": "What is a QSGNode and QQuickItem::updatePaintNode? How do you create a custom scene graph node?", "k": "theory"}, {"t": "What is the Qt Quick Particle System (ParticleSystem, Emitter, Gravity)? How do particles work?", "k": "theory"}, {"t": "What is PathView in QML? How does it lay out delegates along a custom path?", "k": "theory"}, {"t": "What is a QML Flickable? How does it implement smooth momentum scrolling?", "k": "theory"}, {"t": "What is MultiPointTouchArea? How do you handle multi-touch gestures in QML?", "k": "theory"}, {"t": "What is the QML SequentialAnimation vs ParallelAnimation with mixed animation types?", "k": "theory"}, {"t": "What are QML visual parent vs QML object parent? How can they differ?", "k": "theory"}, {"t": "What is Qt Quick Compiler vs QML cache? How do they speed up QML loading in production?", "k": "theory"}, {"t": "Write a QML animated navigation drawer that slides in/out using states and transitions.", "k": "code"}, {"t": "Write a QML Canvas component that plots a real-time scrolling line chart from a C++ data model.", "k": "code"}, {"t": "Write a ShaderEffect in QML that applies a ripple wave distortion to an image.", "k": "code"}, {"t": "Write a Qt Quick 3D scene: load a .mesh model, rotate it, add lighting, embed in QML UI.", "k": "code"}, {"t": "Write a custom QSGGeometryNode that renders a sine wave as a polyline on the GPU.", "k": "code"}, {"t": "Write a QML particle system: fireworks effect triggered by a button tap.", "k": "code"}, {"t": "Write a PathView carousel that shows 5 items with smooth circular scrolling.", "k": "code"}, {"t": "Write a multi-touch QML item that detects pinch-to-zoom and reports scale factor.", "k": "code"}, {"t": "Write a QML Behavior + SpringAnimation for a bouncing position change on button press.", "k": "code"}, {"t": "Write a QML StackView page-transition animation: slide in from right, slide out to left.", "k": "code"}, {"t": "What is the OpacityAnimator vs NumberAnimation on opacity? How do Animators bypass the main thread?", "k": "theory"}, {"t": "What is Qt RHI shader compilation? How do you compile GLSL to SPIR-V for cross-platform shaders?", "k": "theory"}, {"t": "What is a QML Repeater inside a Row vs a ListView? When should you not use Repeater?", "k": "theory"}, {"t": "What is Qt Quick's implicit width/height? How does it propagate up the item tree?", "k": "theory"}, {"t": "What is the grabToImage method in QML? How do you capture a QML item as a texture?", "k": "theory"}],
+  "m10": [{"t": "What does it mean to build a Qt app for Android? What does Qt abstract from the Android SDK?", "k": "theory"}, {"t": "What is the Qt for Android toolchain? What NDK, SDK, and JDK versions are required?", "k": "theory"}, {"t": "What is the AndroidManifest.xml in a Qt project? What must you configure for permissions and activity?", "k": "theory"}, {"t": "What is the Qt Android Activity class? How does it differ from a native Android Activity?", "k": "theory"}, {"t": "What is the JNI bridge in Qt? How does QAndroidJniObject let you call Java from C++?", "k": "theory"}, {"t": "What is QAndroidIntent? How do you start Android activities and handle results?", "k": "theory"}, {"t": "What are Android runtime permissions? How do you request camera or location permission from Qt?", "k": "theory"}, {"t": "What is the difference between an APK and an AAB? Why does the Play Store prefer AAB?", "k": "theory"}, {"t": "What is multi-ABI build in Qt for Android? How do you build for arm64-v8a + x86_64?", "k": "theory"}, {"t": "What is the Qt Android deployment JSON? What does androiddeployqt generate?", "k": "theory"}, {"t": "What is Qt 6's Android plugin architecture? How does it replace the old Qt 5 Android support?", "k": "theory"}, {"t": "What is the Android back button handling in Qt? How do you intercept it in QML and Widgets?", "k": "theory"}, {"t": "What is Android screen orientation handling in Qt? How do you respond to orientation changes?", "k": "theory"}, {"t": "What is the Android virtual keyboard in Qt? How does Qt resize the window when the keyboard appears?", "k": "theory"}, {"t": "What is in-app purchase support for Qt on Android? What third-party libraries exist?", "k": "theory"}, {"t": "Set up a Qt 6 Android build: configure CMakeLists.txt, set ABI targets, generate and sign APK.", "k": "code"}, {"t": "Write a Qt Android app that requests camera permission at runtime and shows a preview.", "k": "code"}, {"t": "Write a JNI call from Qt C++ to a Java method in the Android Activity.", "k": "code"}, {"t": "Write a Qt app that reads the Android device's GPS location using QtPositioning.", "k": "code"}, {"t": "Write an Android back button handler in QML that asks for confirmation before exit.", "k": "code"}, {"t": "Write a Qt app that uses Android share intent to share text or an image.", "k": "code"}, {"t": "Write a multi-ABI CMakeLists.txt for Qt 6 Android targeting arm64-v8a and armeabi-v7a.", "k": "code"}, {"t": "Write a Qt Android notification sender using QAndroidJniObject to call NotificationManager.", "k": "code"}, {"t": "Write a Qt QML app that adapts layout for portrait/landscape on Android.", "k": "code"}, {"t": "Configure Qt Creator for Android: SDK, NDK, emulator, run on device, adb logcat.", "k": "code"}, {"t": "What is QtQuickCompiler for Android? How does it improve startup time on mobile?", "k": "theory"}, {"t": "What is the Qt Android extras module? What does it add beyond the core Android support?", "k": "theory"}, {"t": "What is the Android Gradle build system integration in Qt 6? How does it wrap the CMake build?", "k": "theory"}, {"t": "What is the Qt minimal Android deployment? How do you reduce APK size by removing unused Qt modules?", "k": "theory"}, {"t": "What is Android TV vs phone profile in Qt? What different UI adaptations are needed?", "k": "theory"}],
+  "m11": [{"t": "What is Qt for WebAssembly (Wasm)? How does emscripten compile Qt C++ to Wasm?", "k": "theory"}, {"t": "What are the limitations of Qt for WebAssembly vs native Qt? (no threads by default, blocking, storage)", "k": "theory"}, {"t": "What is the emscripten toolchain? What version is required for Qt 6?", "k": "theory"}, {"t": "What is asyncify in emscripten? How does it allow 'blocking' code to run in Wasm?", "k": "theory"}, {"t": "What is the Qt Wasm event loop? How does it integrate with the browser's event loop?", "k": "theory"}, {"t": "What is SharedArrayBuffer and Qt Wasm multithreading? What server headers are required?", "k": "theory"}, {"t": "What is Qt Wasm file access? How do MEMFS, NODEFS, and the File Access API work?", "k": "theory"}, {"t": "What is IndexedDB support in Qt Wasm? How does Qt localStorage work for persistent data?", "k": "theory"}, {"t": "What is the Qt Wasm canvas? How does Qt render its UI into an HTML canvas element?", "k": "theory"}, {"t": "What is QML on Wasm? How do Qt Quick and Qt Widgets behave in the browser?", "k": "theory"}, {"t": "What is the size of a Qt Wasm binary? How do you use dead-code elimination to reduce it?", "k": "theory"}, {"t": "What is the Qt Wasm clipboard and file download API? How do you export files from Wasm to the browser?", "k": "theory"}, {"t": "What is CORS and how does it affect QNetworkAccessManager calls from a Qt Wasm app?", "k": "theory"}, {"t": "What is the difference between Qt Wasm deployed via Nginx vs GitHub Pages? What headers are needed?", "k": "theory"}, {"t": "What is Qt Wasm touch and pointer event handling? How does mobile browser support work?", "k": "theory"}, {"t": "Build a Qt 6 application for Wasm: configure emscripten, cmake, and serve with correct COOP/COEP headers.", "k": "code"}, {"t": "Write a Qt QML app that runs in Wasm: load data from a REST API, display in a ListView.", "k": "code"}, {"t": "Write a Wasm app that uses QFile with MEMFS to write/read a temporary file.", "k": "code"}, {"t": "Write a Qt Wasm app that downloads a file and triggers a browser file-save dialog.", "k": "code"}, {"t": "Write a Qt Wasm app with multithreading using SharedArrayBuffer + QThread.", "k": "code"}, {"t": "Write a CMakeLists.txt that conditionally configures Wasm vs desktop target with platform guards.", "k": "code"}, {"t": "Write a Qt Wasm app that calls a JavaScript function via emscripten_run_script.", "k": "code"}, {"t": "Write a Wasm deployment script: compile, copy files to /dist, set COOP/COEP headers in nginx.conf.", "k": "code"}, {"t": "Write a Qt Wasm app that persists user settings using QSettings mapped to IndexedDB.", "k": "code"}, {"t": "Write a performance profiler setup for Qt Wasm: use the Chrome DevTools Wasm profiler.", "k": "code"}, {"t": "What is the Qt Wasm audio support via WebAudio? How does it integrate with Qt Multimedia?", "k": "theory"}, {"t": "What is the pthreads Wasm build vs single-threaded Wasm? What trade-offs does each have?", "k": "theory"}, {"t": "What is emscripten's ASYNCIFY_IMPORTS? When must you list a Qt function there?", "k": "theory"}, {"t": "What is the difference between Qt 5 Wasm and Qt 6 Wasm in terms of capabilities?", "k": "theory"}, {"t": "What is WASI and how does it differ from browser Wasm for a Qt application target?", "k": "theory"}],
+  "m12": [{"t": "What is the Qt deployment model? What shared libraries and plugins must be bundled?", "k": "theory"}, {"t": "What is windeployqt? What does it copy alongside your .exe on Windows?", "k": "theory"}, {"t": "What is macdeployqt? How does it create an .app bundle with all Qt dependencies?", "k": "theory"}, {"t": "What is linuxdeployqt? How does it bundle Qt libs into an AppImage?", "k": "theory"}, {"t": "What is Qt Installer Framework (IFW)? How does it build a cross-platform installer?", "k": "theory"}, {"t": "What is a Qt plugin? What platform plugins (qwindows.dll, qxcb.so) are needed at runtime?", "k": "theory"}, {"t": "What is the QT_QPA_PLATFORM environment variable? How do you select xcb, wayland, or offscreen?", "k": "theory"}, {"t": "What is Wayland vs X11 on Linux? How does Qt select the backend and what issues arise on each?", "k": "theory"}, {"t": "What is code signing on macOS? What is notarization and why is it required in macOS 13+?", "k": "theory"}, {"t": "What is code signing on Windows? How does Authenticode signing work and what is a timestamp?", "k": "theory"}, {"t": "What is a Snap vs Flatpak vs AppImage for Qt on Linux? When would you use each?", "k": "theory"}, {"t": "What is static vs dynamic Qt linking? What are the trade-offs for deployment?", "k": "theory"}, {"t": "What is RPATH in Linux Qt deployment? How do you set it so the binary finds its own Qt libs?", "k": "theory"}, {"t": "What is the Windows Registry and Qt? How does QSettings use the registry on Windows?", "k": "theory"}, {"t": "What is a macOS .dmg installer? How do you create one with create-dmg?", "k": "theory"}, {"t": "Write a CMakeLists.txt that uses Qt's deployment helpers to install all needed files.", "k": "code"}, {"t": "Write a Qt IFW installer script with component selection, license page, and auto-update.", "k": "code"}, {"t": "Write a shell script that runs windeployqt, creates a NSIS installer, and signs the exe.", "k": "code"}, {"t": "Write a macOS deployment workflow: macdeployqt, code sign app bundle, notarize, create .dmg.", "k": "code"}, {"t": "Write a GitHub Actions CI/CD pipeline that builds a Qt app and deploys installers for Win/Mac/Linux.", "k": "code"}, {"t": "Write a Flatpak manifest for a Qt 6 application with required permissions.", "k": "code"}, {"t": "Write a CMake install target that bundles Qt plugins and sets RPATH for Linux AppImage.", "k": "code"}, {"t": "Write a version file and build info embedding: git hash, build date in the About dialog.", "k": "code"}, {"t": "Write a crash reporter: catch uncaught exceptions, write stack trace, prompt user to send.", "k": "code"}, {"t": "Write an auto-update check: compare version from a server JSON, prompt to download installer.", "k": "code"}, {"t": "What is Qt's high-DPI support? How do you handle fractional scaling on Windows and macOS?", "k": "theory"}, {"t": "What is the Qt platform abstraction (QPA)? How does it isolate platform-specific code?", "k": "theory"}, {"t": "What is a universal binary on macOS (x86_64 + arm64)? How do you build one with CMake?", "k": "theory"}, {"t": "What is the Windows manifest file for a Qt app? What does dpiAware and requireAdministrator do?", "k": "theory"}, {"t": "What is the AppImage mount mechanism? How does FUSE enable running it without installation?", "k": "theory"}],
+  "m13": [{"t": "What is cross-compilation for Qt on Raspberry Pi 4? What host and target toolchains are needed?", "k": "theory"}, {"t": "What is sysroot? How do you create a Pi 4 sysroot for cross-compilation using rsync?", "k": "theory"}, {"t": "What is the Qt configure step for a Raspberry Pi target? What flags set the sysroot, prefix, and device?", "k": "theory"}, {"t": "What is EGLFS (EGL Full Scene)? How does Qt render directly to the Pi's framebuffer without a desktop?", "k": "theory"}, {"t": "What is linuxfb? How does Qt use /dev/fb0 as a framebuffer backend without GPU acceleration?", "k": "theory"}, {"t": "What is the Qt EGLFS KMS plugin? How does it use DRM/KMS for GPU-accelerated rendering on Pi?", "k": "theory"}, {"t": "What is Qt Wayland compositor? How do you run a full Qt Wayland desktop on a Pi 4?", "k": "theory"}, {"t": "What is the Pi 4's VC4/V3D GPU? What OpenGL ES version does it support?", "k": "theory"}, {"t": "What is the Pi 4 touchscreen? How does Qt handle tslib and evdev input on the Pi?", "k": "theory"}, {"t": "What is the Pi 4 GPIO access from Qt? What libraries (WiringPi, lgpio, Qt's own) are available?", "k": "theory"}, {"t": "What is the Yocto Project? How do you create a custom Linux image with Qt 6 for the Pi 4?", "k": "theory"}, {"t": "What is a Qt Yocto recipe? How do you add a Qt app to a Yocto image?", "k": "theory"}, {"t": "What is the Boot2Qt (B2Qt) embedded platform? How does it simplify Qt deployment on Pi?", "k": "theory"}, {"t": "What is QPA input event handling on embedded Linux? How do you configure keyboard and mouse?", "k": "theory"}, {"t": "What is virtual keyboard in Qt on embedded without a physical keyboard? How does Qt Virtual Keyboard work?", "k": "theory"}, {"t": "Cross-compile a Qt 6 Hello World for Raspberry Pi 4: write the toolchain file, configure, build, deploy.", "k": "code"}, {"t": "Write a Qt EGLFS app for Pi: QML UI, no desktop, touch input, 60fps animation.", "k": "code"}, {"t": "Write a Qt app that reads a Pi GPIO pin using libgpiod from C++ and displays value in QML.", "k": "code"}, {"t": "Write a Yocto layer that adds a Qt 6 application to a Pi 4 image.", "k": "code"}, {"t": "Write a Qt app for Pi that reads DHT22 temperature/humidity via UART and displays on screen.", "k": "code"}, {"t": "Write a CMake toolchain file for arm-linux-gnueabihf targeting Pi 4.", "k": "code"}, {"t": "Write a Qt Wayland compositor config for Pi 4: launch apps as Wayland clients.", "k": "code"}, {"t": "Write a Qt EGLFS app with touch input: drag objects on screen, scale with pinch.", "k": "code"}, {"t": "Write a Qt app that uses V4L2 to capture from the Pi camera and display in a QQuickPaintedItem.", "k": "code"}, {"t": "Write a deploy script: cross-compile, rsync binary and Qt libs to Pi via SSH, restart service.", "k": "code"}, {"t": "What is the Qt device spec for Raspberry Pi? What is in mkspecs/devices/linux-rasp-pi4-v3d-g++?", "k": "theory"}, {"t": "What is OpenGL ES vs Desktop OpenGL on Pi? What GLSL version does the V3D GPU support?", "k": "theory"}, {"t": "What is the Pi 4 HDMI output configuration from Qt? How do you set resolution and rotation?", "k": "theory"}, {"t": "What is the performance difference between Qt Widgets and Qt Quick on Pi 4's GPU?", "k": "theory"}, {"t": "What is systemd service auto-start for a Qt EGLFS app on Pi 4? How do you write the unit file?", "k": "theory"}],
+  "m14": [{"t": "What are the main Qt performance bottlenecks: binding loops, layout recalculation, JS in QML?", "k": "theory"}, {"t": "What is the Qt Quick scene graph render loop? Compare 'basic', 'threaded', and 'windows' loops.", "k": "theory"}, {"t": "What is a QML binding loop? How do you detect and fix one?", "k": "theory"}, {"t": "What is the QML garbage collector? How does it interact with C++ object lifetimes?", "k": "theory"}, {"t": "What is the cost of QObject construction? How does it compare to a plain C++ struct?", "k": "theory"}, {"t": "What is the QML type system and V4 JavaScript engine? How does JIT compilation affect QML performance?", "k": "theory"}, {"t": "What is Qt Quick texture atlasing? How do you use it to reduce draw calls?", "k": "theory"}, {"t": "What is a dirty scene graph node? How does Qt Quick minimize repaints?", "k": "theory"}, {"t": "What is the Qt Quick profiler data: scene graph frames, input events, JS time?", "k": "theory"}, {"t": "What is the cost of QImage vs QPixmap conversion? When should you use each?", "k": "theory"}, {"t": "What is QString's implicit sharing? When does a deep copy actually occur?", "k": "theory"}, {"t": "What is the QList vs QVector history in Qt 5 vs Qt 6? How is QList<T> implemented in Qt 6?", "k": "theory"}, {"t": "What is the Qt memory allocator? How does jemalloc or mimalloc improve Qt app performance?", "k": "theory"}, {"t": "What is clip optimization in QML? How do clip:true hurt and help rendering performance?", "k": "theory"}, {"t": "What is precompiled headers in Qt CMake builds? How do you enable them with target_precompile_headers?", "k": "theory"}, {"t": "Profile a Qt QML app using Qt Creator's QML profiler: identify the top 3 bottlenecks and fix them.", "k": "code"}, {"t": "Write a QML model with 100,000 items: use ListView with cacheBuffer, measure FPS before/after.", "k": "code"}, {"t": "Write a QQuickPaintedItem subclass vs a QSGGeometryNode: compare rendering cost for a polyline.", "k": "code"}, {"t": "Write a Qt benchmark using QElapsedTimer: compare QString concatenation vs QStringBuilder.", "k": "code"}, {"t": "Write a custom memory allocator for QObject-heavy code using a fixed-size pool.", "k": "code"}, {"t": "Write a QML component that uses OpacityAnimator instead of NumberAnimation and measure the difference.", "k": "code"}, {"t": "Write a C++ model that batches dataChanged signals to reduce QML repaint calls.", "k": "code"}, {"t": "Write a Qt app that pre-generates QPixmap thumbnails on a background thread for a gallery.", "k": "code"}, {"t": "Write a scene graph custom node that uses QSGGeometry with GL_TRIANGLE_STRIP for a heat map.", "k": "code"}, {"t": "Write a lazy-loading QML model: load 20 items at a time, fetch more as user scrolls to bottom.", "k": "code"}, {"t": "What is the Qt Quick input handler (TapHandler, DragHandler)? How do they outperform MouseArea?", "k": "theory"}, {"t": "What is the cost of Loader in QML? How does asynchronous:true change startup performance?", "k": "theory"}, {"t": "What is Qt's property alias? How does it reduce indirection cost vs property binding?", "k": "theory"}, {"t": "What is the Qt Quick image provider? How does QQuickImageProvider enable async image loading?", "k": "theory"}, {"t": "What is Qt's move semantics adoption (Qt 6)? How does it reduce copies in container operations?", "k": "theory"}],
+  "m15": [{"t": "What is Qt for MCUs (QUL)? What microcontrollers does it target and what subset of QML does it support?", "k": "theory"}, {"t": "What is Qt for INTEGRITY? How does Qt run on the INTEGRITY RTOS for automotive safety systems?", "k": "theory"}, {"t": "What is Qt for QNX? What QNX Neutrino features does Qt leverage?", "k": "theory"}, {"t": "What is a Qt HMI (Human-Machine Interface)? What makes Qt popular for automotive cluster and IVI?", "k": "theory"}, {"t": "What is LVGL? How does it compare to Qt for MCUs on resource-constrained devices?", "k": "theory"}, {"t": "What is the Qt for MCUs toolchain? How does UltraLite Engine generate C++ from QML for bare metal?", "k": "theory"}, {"t": "What is Qt Safe Renderer? How does it render safety-critical UI elements on separate hardware?", "k": "theory"}, {"t": "What is the Qt for Device Creation subscription? What does it include beyond open-source Qt?", "k": "theory"}, {"t": "What is Qt's Automotive Suite? What components address AUTOSAR Adaptive and Classic platforms?", "k": "theory"}, {"t": "What is Qt Virtual Keyboard? How does it support multiple languages and handwriting recognition?", "k": "theory"}, {"t": "What is Qt's support for hardware-accelerated 2D graphics on embedded GPUs (Vivante, Imagination)?", "k": "theory"}, {"t": "What is the Qt EGLFS + DRM/KMS stack on i.MX8? How does it differ from Pi 4?", "k": "theory"}, {"t": "What is the Qt minimal footprint build? Which modules can you exclude for embedded targets?", "k": "theory"}, {"t": "What is Qt's AUTOSAR AP binding? How does a Qt service communicate via SOME/IP?", "k": "theory"}, {"t": "What is the Boot2Qt reference BSP? What boards does it officially support?", "k": "theory"}, {"t": "Write a Qt for MCUs QML UI for an STM32H7: temperature gauge, button, animated indicator.", "k": "code"}, {"t": "Write a Qt EGLFS app for NXP i.MX8QM with hardware-accelerated compositing.", "k": "code"}, {"t": "Write a Qt Safe Renderer configuration: define safety-critical telltale symbols separately.", "k": "code"}, {"t": "Write a Qt QNX app that uses QNX resource managers for IPC between Qt services.", "k": "code"}, {"t": "Write a Qt HMI cluster: speed gauge, fuel gauge, turn indicators, all animated at 60fps.", "k": "code"}, {"t": "Write a Qt Virtual Keyboard custom style matching an automotive dark UI.", "k": "code"}, {"t": "Write a CMakeLists.txt for a Qt MCU target that strips all unused modules.", "k": "code"}, {"t": "Write a Qt Wayland compositor for an automotive IVI system with multiple app surfaces.", "k": "code"}, {"t": "Write a SOME/IP Qt service: publish vehicle speed via vsomeip and subscribe in the HMI.", "k": "code"}, {"t": "Write a Qt embedded app with power management: dim screen after 30s, sleep after 5min.", "k": "code"}, {"t": "What is Qt's multiprocess embedded architecture? How do multiple Qt apps share the display?", "k": "theory"}, {"t": "What is Qt input method framework (QInputMethod)? How do custom input methods plug in?", "k": "theory"}, {"t": "What is Qt's accessibility on embedded? How does it support blind users on a touchscreen HMI?", "k": "theory"}, {"t": "What is the difference between Qt for Device Creation and open-source Qt for embedded?", "k": "theory"}, {"t": "What is Qt's GPU memory management on embedded? How does zero-copy texture sharing work?", "k": "theory"}],
+  "m16": [{"t": "What are common Qt-specific security vulnerabilities? List 5 with root causes.", "k": "theory"}, {"t": "What is Qt's SSL/TLS handling? How do you enforce TLS 1.3 and disable weak ciphers?", "k": "theory"}, {"t": "What is certificate pinning in Qt? How do you validate a specific server certificate fingerprint?", "k": "theory"}, {"t": "What is the Qt QML sandbox? Does QML provide security isolation for untrusted scripts?", "k": "theory"}, {"t": "What is secure credential storage in Qt? How does QKeychain use platform secure storage?", "k": "theory"}, {"t": "What is SQL injection prevention in Qt? How do QSqlQuery prepared statements protect against it?", "k": "theory"}, {"t": "What is the Qt WebEngine security model? How does the renderer sandbox work?", "k": "theory"}, {"t": "What is Content Security Policy (CSP) in QWebEngineView? How do you enforce it?", "k": "theory"}, {"t": "What is Qt's safe integer arithmetic? How does qSafeAdd and checkedCast prevent overflow?", "k": "theory"}, {"t": "What is address space layout randomization (ASLR) for Qt apps? How do you enable PIE builds?", "k": "theory"}, {"t": "What is Qt's network access policy? How does QNetworkAccessManager deny file:// URLs?", "k": "theory"}, {"t": "What is the Qt secure coding standard? What patterns does Qt's own code avoid?", "k": "theory"}, {"t": "What is path traversal in Qt file operations? How do you sanitize user-provided file paths?", "k": "theory"}, {"t": "What is the Qt CVE history? Name 3 significant CVEs in Qt and their impact.", "k": "theory"}, {"t": "What is the Qt application sandboxing on macOS (App Sandbox)? What capabilities must you declare?", "k": "theory"}, {"t": "Write a Qt HTTPS client that pins the server certificate and rejects any other.", "k": "code"}, {"t": "Write a QKeychain-based credential store: save API key, retrieve, delete securely.", "k": "code"}, {"t": "Write a Qt input sanitizer: strip HTML/script tags from user input before display in QLabel.", "k": "code"}, {"t": "Write a QWebEngineView page with a restrictive CSP header via QWebEnginePage::setUrlRequestInterceptor.", "k": "code"}, {"t": "Write a Qt SQL injection prevention example: vulnerable vs prepared statement versions.", "k": "code"}, {"t": "Write a Qt file path validator: reject paths with ../,  null bytes, and absolute paths.", "k": "code"}, {"t": "Write a Qt app with ASLR + PIE enabled in CMakeLists.txt and verify with checksec.", "k": "code"}, {"t": "Write a QML policy that disables XMLHttpRequest to prevent data exfiltration from untrusted QML.", "k": "code"}, {"t": "Write a secure Qt logging system: redact passwords and tokens from log output.", "k": "code"}, {"t": "Write a Qt app that enforces HTTPS-only via QNetworkAccessManager interceptor.", "k": "code"}, {"t": "What is the Qt permission model on iOS and Android? How do you request sensitive permissions correctly?", "k": "theory"}, {"t": "What is the Qt update policy? How do you stay current with security patches?", "k": "theory"}, {"t": "What is SAST for Qt code? What static analysis tools work well (clang-tidy, PVS-Studio)?", "k": "theory"}, {"t": "What is AddressSanitizer with Qt? How do you build a Qt app with ASan enabled?", "k": "theory"}, {"t": "What is Valgrind with Qt? What does memcheck find in typical Qt applications?", "k": "theory"}],
+  "m17": [{"t": "What is QTestLib? How does QCOMPARE, QVERIFY, QFETCH, and QBENCHMARK work?", "k": "theory"}, {"t": "What is a Qt test fixture? How do initTestCase, cleanupTestCase, init, and cleanup hook into the test lifecycle?", "k": "theory"}, {"t": "What is data-driven testing in Qt? How does QTest::addColumn + QTest::newRow feed test cases?", "k": "theory"}, {"t": "What is Qt Quick Test (qmltestrunner)? How do you write tests for QML components?", "k": "theory"}, {"t": "What is signal spy (QSignalSpy)? How do you verify that a signal was emitted with specific arguments?", "k": "theory"}, {"t": "What is a mock in Qt? How do you use googlemock with Qt for interface-based testing?", "k": "theory"}, {"t": "What is Squish? How does it enable record-and-playback GUI testing for Qt applications?", "k": "theory"}, {"t": "What is GammaRay? How does it inspect Qt object trees, signals, and models at runtime?", "k": "theory"}, {"t": "What is Qt Creator's built-in test runner? How do you integrate QTest with the IDE?", "k": "theory"}, {"t": "What is Qt's test naming convention and binary output format? How does CTest integrate Qt tests?", "k": "theory"}, {"t": "What is a headless Qt test? How do you run GUI tests in a CI without a display using Xvfb or offscreen?", "k": "theory"}, {"t": "What is QtWebEngineWidgets testing? How do you test a QWebEngineView with a local test server?", "k": "theory"}, {"t": "What is a model test (ModelTest from Qt Tools)? How does it verify a QAbstractItemModel implementation?", "k": "theory"}, {"t": "What is fuzzing Qt code? How do you integrate libFuzzer with a Qt library?", "k": "theory"}, {"t": "What is mutation testing for Qt? What tools apply mutation testing to C++ Qt code?", "k": "theory"}, {"t": "Write a QTestLib test class: test a string formatter with QCOMPARE and data-driven rows.", "k": "code"}, {"t": "Write a QSignalSpy test that verifies a model's rowsInserted signal fires with correct arguments.", "k": "code"}, {"t": "Write a QML test using qmltestrunner: test a Button click increments a counter property.", "k": "code"}, {"t": "Write a Qt test that uses googlemock to mock a database interface and test the business logic layer.", "k": "code"}, {"t": "Write a headless Qt test setup with CMake: use QT_QPA_PLATFORM=offscreen in CI.", "k": "code"}, {"t": "Write a QAbstractItemModel test using ModelTest to verify your model's correctness.", "k": "code"}, {"t": "Write a Qt benchmark: compare QList vs std::vector insertion of 1M integers.", "k": "code"}, {"t": "Write a Qt integration test: spin up an HTTP test server, make a QNetworkAccessManager request, verify response.", "k": "code"}, {"t": "Write a GitHub Actions workflow that builds and runs Qt unit tests for Linux, Windows, macOS.", "k": "code"}, {"t": "Write a Qt fuzz target for a QML parser that feeds random bytes via libFuzzer.", "k": "code"}, {"t": "What is the Qt CMake test integration? How does qt_add_executable relate to add_test?", "k": "theory"}, {"t": "What is code coverage for Qt tests? How do you use gcov/lcov with Qt projects?", "k": "theory"}, {"t": "What is the difference between unit, integration, and system tests in a Qt application?", "k": "theory"}, {"t": "What is screenshot-based regression testing for Qt UI? How do tools like appium-qt work?", "k": "theory"}, {"t": "What is a test double in Qt: stub, spy, mock, fake? Give a concrete Qt example of each.", "k": "theory"}],
+  "m18": [{"t": "What is MVC in Qt? How do the model/view framework and signal/slot map onto MVC roles?", "k": "theory"}, {"t": "What is MVP (Model-View-Presenter) in Qt? How does a Presenter mediate between Qt widgets and a domain model?", "k": "theory"}, {"t": "What is MVVM (Model-View-ViewModel) in Qt? How does QML data binding implement the ViewModel pattern?", "k": "theory"}, {"t": "What is dependency injection in Qt? How do you avoid hard-coded singletons using constructor injection?", "k": "theory"}, {"t": "What is a Qt service locator? How do QAbstractItemModel subclasses register themselves?", "k": "theory"}, {"t": "What is a Qt plugin architecture? How does QPluginLoader enable runtime-loaded feature modules?", "k": "theory"}, {"t": "What is the Qt extension pattern? How do you extend a Qt class without subclassing (prefer composition)?", "k": "theory"}, {"t": "What is a command pattern in Qt? How does QUndoCommand implement undoable operations?", "k": "theory"}, {"t": "What is a strategy pattern in Qt? How do you swap algorithms at runtime using Qt's type system?", "k": "theory"}, {"t": "What is the repository pattern for Qt database access? How does it decouple QSqlQuery from business logic?", "k": "theory"}, {"t": "What is event sourcing in a Qt application? How do you replay a sequence of QUndoCommands?", "k": "theory"}, {"t": "What is a microkernel architecture for a Qt app? How do you build a plugin-based IDE structure?", "k": "theory"}, {"t": "What is a Qt application layer structure: presentation, application, domain, infrastructure?", "k": "theory"}, {"t": "What is the Qt module boundary? How do you split a large Qt app into smaller CMake targets?", "k": "theory"}, {"t": "What is forward declaration in Qt headers? How does the Qt PIMPL pattern minimize header coupling?", "k": "theory"}, {"t": "Write a Qt MVVM weather app: ViewModel with properties + QML bindings + REST backend.", "k": "code"}, {"t": "Write a Qt plugin system: define an interface, implement two plugins, load them with QPluginLoader.", "k": "code"}, {"t": "Write a Qt app with dependency injection: pass a mock database to a presenter in tests.", "k": "code"}, {"t": "Write a Qt command pattern with QUndoStack for a text editor: insert, delete, format operations.", "k": "code"}, {"t": "Write a Qt app split into 4 CMake targets: domain (no Qt), infrastructure (Qt SQL), presentation (QML), app (main).", "k": "code"}, {"t": "Write a Qt repository interface and two implementations: SQLite and in-memory, swapped via DI.", "k": "code"}, {"t": "Write a Qt event-sourced model: events are appended, current state is replayed from event log.", "k": "code"}, {"t": "Write a Qt microkernel app: core loads plugins from a directory, each plugin registers menu actions.", "k": "code"}, {"t": "Write a MVVM binding generator macro that auto-generates Q_PROPERTY + getter + setter + notify.", "k": "code"}, {"t": "Write a Qt service registry: register services by interface type, resolve by Qt type ID.", "k": "code"}, {"t": "What is the Qt namespace approach for large projects? How does Q_DECLARE_METATYPE interact with namespaces?", "k": "theory"}, {"t": "What is the difference between aggregation and composition in Qt object hierarchies?", "k": "theory"}, {"t": "What is a facade in Qt? How does a QAbstractItemModel act as a facade over a complex data source?", "k": "theory"}, {"t": "What is the two-phase initialization anti-pattern in Qt? Why is it problematic and how do you avoid it?", "k": "theory"}, {"t": "What is the qt_add_qml_module CMake command in Qt 6? How does it register a QML module with type info?", "k": "theory"}],
+  "m19": [{"t": "What is the Qt 6 CMake API? How does it differ from Qt 5 qmake in project structure?", "k": "theory"}, {"t": "What is qt_add_executable vs add_executable? What Qt-specific setup does it add?", "k": "theory"}, {"t": "What is AUTOMOC? How does CMake automatically run the MOC on Q_OBJECT headers?", "k": "theory"}, {"t": "What is AUTOUIC? How does CMake compile .ui files to C++ headers automatically?", "k": "theory"}, {"t": "What is AUTORCC? How does CMake compile .qrc resource files automatically?", "k": "theory"}, {"t": "What is qt_add_qml_module? How does it register QML types and compile QML to C++ for deployment?", "k": "theory"}, {"t": "What is find_package(Qt6 REQUIRED COMPONENTS Core Widgets Quick)? How does it locate Qt on different platforms?", "k": "theory"}, {"t": "What is a Qt toolchain file? What variables does it set for cross-compilation?", "k": "theory"}, {"t": "What is the Qt CMake presets file (CMakePresets.json)? How does it standardize build configurations?", "k": "theory"}, {"t": "What is ccache integration with Qt CMake builds? How does it reduce rebuild times?", "k": "theory"}, {"t": "What is unity build (UNITY_BUILD) in Qt CMake? How does it speed up compilation?", "k": "theory"}, {"t": "What is Qt6::Core vs Qt6::CorePrivate? When should you use private Qt headers?", "k": "theory"}, {"t": "What is target_link_libraries vs qt_add_executable's implicit linking? How does Qt 6 handle this?", "k": "theory"}, {"t": "What is the Qt resource compilation in Qt 6 (QRC)? How does qt_add_resources differ from AUTORCC?", "k": "theory"}, {"t": "What is a Qt deployment target in CMake? How does qt_generate_deploy_app_script work?", "k": "theory"}, {"t": "Write a CMakeLists.txt for a Qt 6 QML application: widgets, QML files, resources, install rules.", "k": "code"}, {"t": "Write a CMake toolchain file for cross-compiling Qt 6 to Raspberry Pi 4 (aarch64-linux-gnu).", "k": "code"}, {"t": "Write a Qt 6 CMake project with multiple shared libraries, a static library, and an executable.", "k": "code"}, {"t": "Write a CMakePresets.json for Qt 6 with debug, release, and Wasm presets.", "k": "code"}, {"t": "Write a CI CMake build matrix: Windows MSVC, Linux GCC, macOS Clang, all building the same Qt 6 app.", "k": "code"}, {"t": "Write a qt_add_qml_module call that registers C++ types and QML files for a custom UI module.", "k": "code"}, {"t": "Write a CMake custom command that runs a code generator and makes Qt targets depend on its output.", "k": "code"}, {"t": "Write a CMakeLists.txt that enables unity builds conditionally via a CMake option.", "k": "code"}, {"t": "Write a CMake packaging configuration using CPack for a Qt app on Windows, macOS, and Linux.", "k": "code"}, {"t": "Write a CMake target that uses qt_generate_deploy_app_script to install all Qt runtime dependencies.", "k": "code"}, {"t": "What is the Qt CMake deprecation between Qt 5 and Qt 6? How do you migrate a qmake .pro to CMakeLists.txt?", "k": "theory"}, {"t": "What is the INTERFACE target in Qt CMake? How does Qt6::Core use it to propagate include dirs?", "k": "theory"}, {"t": "What is the Qt PCH (Precompiled Header) integration with CMake? How does target_precompile_headers work?", "k": "theory"}, {"t": "What is the difference between Debug, Release, RelWithDebInfo, and MinSizeRel in Qt CMake builds?", "k": "theory"}, {"t": "What is the qt-cmake wrapper script? When do you use it instead of plain cmake?", "k": "theory"}],
+  "m20": [{"t": "What is the Qt Multimedia module? How do QMediaPlayer, QAudioOutput, and QCamera work?", "k": "theory"}, {"t": "What is Qt Sensors? How do you read accelerometer, gyroscope, and compass data on mobile?", "k": "theory"}, {"t": "What is Qt Positioning? How does QGeoPositionInfoSource provide GPS data?", "k": "theory"}, {"t": "What is Qt Location? How does QML Map, MapQuickItem, and route display work?", "k": "theory"}, {"t": "What is Qt Bluetooth? How do you scan for devices and exchange data via BLE?", "k": "theory"}, {"t": "What is Qt Serial Port? How does QSerialPort communicate with a UART device?", "k": "theory"}, {"t": "What is Qt Charts vs QCustomPlot vs Qwt? When would you use each for data visualization?", "k": "theory"}, {"t": "What is Qt PDF? How does QPdfDocument render PDF pages for display in a Qt app?", "k": "theory"}, {"t": "What is Qt Print Support? How does QPrinter and QPrintDialog handle printing?", "k": "theory"}, {"t": "What is Qt Connectivity in general? What connectivity modules ship with Qt?", "k": "theory"}, {"t": "What is Qt Remote Objects (QtRO)? How does it replicate QObject state across processes?", "k": "theory"}, {"t": "What is Qt D-Bus? How do you expose a QObject as a D-Bus service on Linux?", "k": "theory"}, {"t": "What is the Qt State Machine Framework (QStateMachine)? How does it implement HSMs?", "k": "theory"}, {"t": "What is Qt KNX (Qt 6 commercial)? How does Qt support building automation protocols?", "k": "theory"}, {"t": "What is Qt Protobuf (Qt 6.5+)? How does it generate C++ classes from .proto files?", "k": "theory"}, {"t": "Write a Qt media player: load video, play/pause/seek, volume control, fullscreen toggle.", "k": "code"}, {"t": "Write a Qt BLE scanner and GATT client: connect to a HM-10 module, read and write characteristics.", "k": "code"}, {"t": "Write a Qt Serial Port terminal: send/receive ASCII, show hex dump, log to file.", "k": "code"}, {"t": "Write a Qt GPS tracker app: display live position on a QML Map, log a GPX track.", "k": "code"}, {"t": "Write a Qt D-Bus service that exposes system information (CPU, memory) to other applications.", "k": "code"}, {"t": "Write a Qt Remote Objects replica/source pair: sync a settings QObject between two processes.", "k": "code"}, {"t": "Write a Qt PDF viewer: open a PDF, navigate pages, zoom, text search.", "k": "code"}, {"t": "Write a Qt accelerometer-based level app: read tilt angle and display a bubble level.", "k": "code"}, {"t": "Write a Qt State Machine for a traffic light: red\u2192green\u2192yellow\u2192red with timed transitions.", "k": "code"}, {"t": "Write a Qt Protobuf-based client/server: define a proto, generate, serialize over a QTcpSocket.", "k": "code"}, {"t": "What is the Qt Commercial license vs LGPLv3 vs GPLv2? What obligations does each impose?", "k": "theory"}, {"t": "What is Qt Long Term Support (LTS)? Which Qt versions currently have LTS status?", "k": "theory"}, {"t": "What is Qt 6 vs Qt 5 migration guide? What are the top 10 breaking changes?", "k": "theory"}, {"t": "What is the Qt Company's contribution model? How do open-source contributors submit patches?", "k": "theory"}, {"t": "What is Qt Design Studio? How does it bridge UI designers and Qt developers via .ui.qml files?", "k": "theory"}]
+};
+const MODULES_TOTALS={"m01":30,"m02":30,"m03":30,"m04":30,"m05":30,"m06":30,"m07":30,"m08":30,"m09":30,"m10":30,"m11":30,"m12":30,"m13":30,"m14":30,"m15":30,"m16":30,"m17":30,"m18":30,"m19":30,"m20":30};
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(SKEY)||'{}')}catch(e){}
+let currentMid=null,rendered={};
+function escapeHtml(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function goToIssue(key){
+  const inp=document.getElementById('iss-'+key);if(!inp)return;
+  const n=parseInt(inp.value.trim());
+  if(!n||n<1){inp.focus();inp.style.borderColor='var(--ph3)';setTimeout(()=>{inp.style.borderColor='';},800);return;}
+  window.open('https://github.com/'+GH_REPO+'/issues/'+n,'_blank','noopener');
+}
+function saveIssue(key){
+  const inp=document.getElementById('iss-'+key);if(!inp)return;
+  const n=inp.value.trim();const btn=document.getElementById('issbtn-'+key);
+  if(n&&parseInt(n)>0){saved[key+'_iss']=n;if(btn)btn.classList.add('has-issue');}
+  else{delete saved[key+'_iss'];if(btn)btn.classList.remove('has-issue');}
+  try{localStorage.setItem(SKEY,JSON.stringify(saved))}catch(e){}
+}
+function renderModule(mid){
+  if(rendered[mid])return;rendered[mid]=true;
+  const tbody=document.getElementById(mid+'-tbody');if(!tbody)return;
+  const qs=MODULES_DATA[mid]||[];tbody.innerHTML='';
+  qs.forEach((item,i)=>{
+    const key=mid+'_q'+i;
+    const isDone=saved[key]===true;
+    const savedIss=saved[key+'_iss']||'';
+    const ty=item.k==='code'?'code':'theory';
+    const tyClass=ty==='code'?'type-code':'type-theory';
+    const qnum='Q'+String(i+1).padStart(3,'0');
+    const hasIssue=savedIss?' has-issue':'';
+    const tr=document.createElement('tr');
+    tr.className='q-row'+(isDone?' checked':'');
+    tr.innerHTML=
+      '<td><div class="q-check'+(isDone?' checked':'')+'" data-key="'+key+'" data-mid="'+mid+'" onclick="toggleQ(this)"></div></td>'+
+      '<td class="q-num">'+qnum+'</td>'+
+      '<td class="q-text">'+escapeHtml(item.t)+'</td>'+
+      '<td><span class="q-type '+tyClass+'">'+ty+'</span></td>'+
+      '<td><div class="q-issue-cell">'+
+        '<input class="q-issue-input" id="iss-'+key+'" data-qkey="'+key+'" type="number" min="1" placeholder="#" value="'+escapeHtml(savedIss)+'" onchange="saveIssue('+JSON.stringify(key)+')" />'+
+        '<button class="q-issue-btn'+hasIssue+'" id="issbtn-'+key+'" onclick="saveIssue('+JSON.stringify(key)+');goToIssue('+JSON.stringify(key)+')">↗ open</button>'+
+      '</div></td>';
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('.q-issue-input').forEach(function(inp){
+    inp.addEventListener('keydown',function(e){
+      if(e.key==='Enter'){saveIssue(this.dataset.qkey);goToIssue(this.dataset.qkey);}
+    });
+  });
+  updateModuleProgress(mid);
+}
+function toggleQ(el){
+  const key=el.dataset.key,mid=el.dataset.mid,row=el.closest('tr');
+  const isDone=!el.classList.contains('checked');
+  saved[key]=isDone;try{localStorage.setItem(SKEY,JSON.stringify(saved))}catch(e){}
+  el.classList.toggle('checked',isDone);row.classList.toggle('checked',isDone);
+  updateModuleProgress(mid);updateGlobal();
+}
+function updateModuleProgress(mid){
+  const total=MODULES_TOTALS[mid]||0;let done=0;
+  for(let i=0;i<total;i++)if(saved[mid+'_q'+i])done++;
+  const pct=total?Math.round(done/total*100):0;
+  const prog=document.getElementById(mid+'-prog');
+  const bar=document.getElementById(mid+'-bar');
+  const barpct=document.getElementById(mid+'-barpct');
+  const status=document.getElementById(mid+'-status');
+  if(prog)prog.textContent=done+'/'+total;
+  if(bar)bar.style.width=pct+'%';
+  if(barpct)barpct.textContent=pct+'%';
+  if(status){
+    if(done===0){status.textContent='Not started';status.className='module-status status-notstarted';}
+    else if(done===total&&total>0){status.textContent='Complete ✓';status.className='module-status status-done';}
+    else{status.textContent='In progress';status.className='module-status status-inprogress';}
+  }
+}
+function updateGlobal(){
+  let totalDone=0,modsDone=0,totalQ=0;
+  Object.keys(MODULES_TOTALS).forEach(mid=>{
+    const t=MODULES_TOTALS[mid];totalQ+=t;let d=0;
+    for(let i=0;i<t;i++)if(saved[mid+'_q'+i])d++;
+    totalDone+=d;if(d===t&&t>0)modsDone++;
+  });
+  const pct=totalQ?Math.round(totalDone/totalQ*100):0;
+  const e1=document.getElementById('gp-done');
+  const e2=document.getElementById('gp-pct');
+  const e3=document.getElementById('gp-mods');
+  const e4=document.getElementById('gp-fill');
+  if(e1)e1.textContent=totalDone;if(e2)e2.textContent=pct+'%';
+  if(e3)e3.textContent=modsDone;if(e4)e4.style.width=pct+'%';
+}
+function activateModule(mid){
+  if(currentMid===mid)return;
+  if(currentMid){
+    const prev=document.getElementById('view-'+currentMid);if(prev)prev.classList.remove('active');
+    const prevNav=document.querySelector('.nav-mod[data-mid="'+currentMid+'"]');if(prevNav)prevNav.classList.remove('active');
+  }
+  currentMid=mid;renderModule(mid);
+  const view=document.getElementById('view-'+mid);if(view)view.classList.add('active');
+  const nav=document.querySelector('.nav-mod[data-mid="'+mid+'"]');if(nav)nav.classList.add('active');
+}
+document.querySelectorAll('.nav-mod').forEach(a=>{
+  a.addEventListener('click',function(e){
+    e.preventDefault();activateModule(this.dataset.mid);
+    document.getElementById('main-stage').scrollIntoView({behavior:'smooth'});
+  });
+});
+activateModule(Object.keys(MODULES_TOTALS)[0]);
+updateGlobal();
+</script>
+</body>
+</html>
